@@ -45,6 +45,16 @@ export interface ViolationReport {
     learnerId: string;
     escrowFrozen: boolean;
   };
+  roomInfo?: {
+    id: string;
+    title?: string;
+    status: string;
+    isDisputed: boolean;
+    totalPoolCredits: number;
+    mentorId: string;
+    learnerCount: number;
+    escrowFrozen: boolean;
+  };
   category: ReportCategory;
   description: string;
   status: ReportStatus;

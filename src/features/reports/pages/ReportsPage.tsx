@@ -3,6 +3,7 @@ import { useGetReportsQuery } from '@/core/api/moderation/moderationApi';
 import type { ViolationReport } from '@/features/reports/types';
 import {
   REPORT_STATUS_TABS,
+  REPORT_STATUS_META,
   REPORT_CATEGORY_OPTIONS,
   REPORT_CATEGORY_LABELS,
 } from '../constants';
@@ -182,22 +183,17 @@ export const ReportsPage: React.FC = () => {
                         {new Date(r.createdAt).toLocaleDateString('vi-VN')}
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        <Badge
-                          variant={
-                            r.status === 'RESOLVED'
-                              ? 'success'
-                              : r.status === 'PENDING'
-                              ? 'warning'
-                              : 'slate'
-                          }
-                          pulse={isPending}
-                        >
-                          {r.status === 'RESOLVED'
-                            ? 'Đã xử lý'
-                            : r.status === 'PENDING'
-                            ? 'Chờ xử lý'
-                            : r.status}
-                        </Badge>
+                        {(() => {
+                          const statusMeta = REPORT_STATUS_META[r.status] || {
+                            label: r.status,
+                            variant: 'slate' as const,
+                          };
+                          return (
+                            <Badge variant={statusMeta.variant} pulse={isPending}>
+                              {statusMeta.label}
+                            </Badge>
+                          );
+                        })()}
                       </td>
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-2">

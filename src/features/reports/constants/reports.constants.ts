@@ -10,6 +10,16 @@ export const REPORT_STATUS_TABS = [
   { key: 'DISMISSED', label: 'Đã Bỏ Qua' },
 ];
 
+export const REPORT_STATUS_META: Record<string, { label: string; variant: BadgeVariant }> = {
+  PENDING: { label: 'Chờ xử lý', variant: 'warning' },
+  OPEN: { label: 'Chờ xử lý', variant: 'warning' },
+  INVESTIGATING: { label: 'Đang xem xét', variant: 'primary' },
+  UNDER_REVIEW: { label: 'Đang xem xét', variant: 'primary' },
+  RESOLVED: { label: 'Đã giải quyết', variant: 'success' },
+  DISMISSED: { label: 'Đã bỏ qua', variant: 'slate' },
+  REJECTED: { label: 'Đã bỏ qua', variant: 'slate' },
+};
+
 export const REPORT_CATEGORY_OPTIONS: SelectOption[] = [
   { value: '', label: 'Tất Cả Loại Vi Phạm' },
   { value: 'AFK_ABUSE', label: 'Bỏ Lớp / AFK' },
@@ -30,10 +40,10 @@ export const REPORT_CATEGORY_LABELS: Record<ReportCategory, { label: string; var
 };
 
 export const MODERATION_DECISION_OPTIONS: SelectOption[] = [
-  { value: 'WARNING', label: '⚠️ Cảnh cáo nhắc nhở (Warning)' },
-  { value: 'DEDUCT_TRUST_SCORE', label: '📉 Phạt trừ Điểm Uy Tín (Trust Score Penalty)' },
+  { value: 'WARNING', label: '⚠️ Cảnh cáo nhắc nhở' },
+  { value: 'DEDUCT_TRUST_SCORE', label: '📉 Phạt trừ điểm uy tín' },
   { value: 'DEDUCT_CREDIT', label: '💰 Phạt trừ Credit do gian lận' },
   { value: 'SUSPEND_TEMPORARY', label: '⛔ Khóa tài khoản tạm thời' },
-  { value: 'BAN_PERMANENT', label: '🚫 Khóa vĩnh viễn (Cấm vĩnh viễn)' },
+  { value: 'BAN_PERMANENT', label: '🚫 Khóa vĩnh viễn' },
   { value: 'DISMISS', label: '✅ Không phát hiện vi phạm (Bỏ qua)' },
 ];

@@ -2,7 +2,7 @@ import React from 'react';
 import { Modal } from '@/shared/components/Modal';
 import { Badge } from '@/shared/components/Badge';
 import type { ViolationReport } from '@/features/reports/types';
-import { REPORT_CATEGORY_LABELS } from '../constants';
+import { REPORT_CATEGORY_LABELS, REPORT_STATUS_META } from '../constants';
 import {
   User,
   Calendar,
@@ -55,22 +55,17 @@ export const ReportDetailModal: React.FC<ReportDetailModalProps> = ({
           </div>
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-slate-500">Trạng Thái:</span>
-            <Badge
-              variant={
-                report.status === 'RESOLVED'
-                  ? 'success'
-                  : report.status === 'PENDING'
-                  ? 'warning'
-                  : 'slate'
-              }
-              pulse={report.status === 'PENDING'}
-            >
-              {report.status === 'RESOLVED'
-                ? 'Đã Xử Lý'
-                : report.status === 'PENDING'
-                ? 'Chờ Xử Lý'
-                : report.status}
-            </Badge>
+            {(() => {
+              const statusMeta = REPORT_STATUS_META[report.status] || {
+                label: report.status,
+                variant: 'slate' as const,
+              };
+              return (
+                <Badge variant={statusMeta.variant} pulse={report.status === 'PENDING'}>
+                  {statusMeta.label}
+                </Badge>
+              );
+            })()}
           </div>
         </div>
 

@@ -42,9 +42,16 @@ export const ResolveReportModal: React.FC<ResolveReportModalProps> = ({
 
   if (!report) return null;
 
-  const hasFrozenEscrow = Boolean(
+  const hasFrozenBookingEscrow = Boolean(
     report.bookingInfo?.escrowFrozen && report.bookingInfo.totalCreditEscrowed > 0,
   );
+  const hasFrozenRoomEscrow = Boolean(
+    report.roomInfo?.escrowFrozen && report.roomInfo.totalPoolCredits > 0,
+  );
+  const hasLiveDisputedRoom = Boolean(
+    report.roomInfo?.isDisputed && !report.roomInfo?.escrowFrozen,
+  );
+  const hasFrozenEscrow = hasFrozenBookingEscrow || hasFrozenRoomEscrow;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,7 +66,11 @@ export const ResolveReportModal: React.FC<ResolveReportModalProps> = ({
         creditPenalty: decision === 'DEDUCT_CREDIT' ? creditPenalty : 0,
         adminNotes: adminNotes.trim() || undefined,
         note: adminNotes.trim() || undefined,
-        escrowAction: hasFrozenEscrow ? escrowAction : undefined,
+        escrowAction: hasFrozenEscrow
+          ? escrowAction
+          : hasLiveDisputedRoom && (decision === 'DISMISS' || decision === 'NO_ACTION')
+          ? 'RELEASE_TO_MENTOR'
+          : undefined,
       }).unwrap();
 
       toast.success('Đã thực thi quyết định xử lý báo cáo vi phạm thành công!');
@@ -186,18 +197,28 @@ export const ResolveReportModal: React.FC<ResolveReportModalProps> = ({
           </div>
         )}
 
-        {/* Frozen Escrow Decision (1:1 session dispute) */}
-        {hasFrozenEscrow && report.bookingInfo && (
+        {/* Frozen Escrow Decision (1:1 or Group session dispute) */}
+        {hasFrozenEscrow && (
           <div className="space-y-2.5 p-3.5 rounded-2xl bg-amber-50/90 border border-amber-300/90">
             <div className="flex items-start gap-2">
               <Coins className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <div className="text-xs text-amber-900 leading-relaxed">
                 <p className="font-bold">
-                  Khoản ký quỹ đang tạm giữ: {report.bookingInfo.totalCreditEscrowed} Credit
+                  Khoản ký quỹ đang tạm giữ:{' '}
+                  {hasFrozenBookingEscrow
+                    ? report.bookingInfo!.totalCreditEscrowed
+                    : report.roomInfo!.totalPoolCredits}{' '}
+                  Credit
                 </p>
-                {report.bookingInfo.title && (
+                {hasFrozenBookingEscrow && report.bookingInfo?.title && (
                   <p className="text-[11px] text-amber-800 mt-0.5">
                     Buổi học 1:1: {report.bookingInfo.title}
+                  </p>
+                )}
+                {hasFrozenRoomEscrow && report.roomInfo && (
+                  <p className="text-[11px] text-amber-800 mt-0.5">
+                    Phòng học nhóm: {report.roomInfo.title || 'Trực tuyến'} (
+                    {report.roomInfo.learnerCount} học viên đã đóng góp)
                   </p>
                 )}
               </div>
@@ -223,9 +244,20 @@ export const ResolveReportModal: React.FC<ResolveReportModalProps> = ({
                     : 'bg-white text-slate-700 border-amber-200 hover:bg-amber-50'
                 }`}
               >
-                Hoàn Credit cho Học viên
+                {hasFrozenRoomEscrow
+                  ? `Hoàn cho ${report.roomInfo!.learnerCount} Học viên`
+                  : 'Hoàn Credit cho Học viên'}
               </button>
             </div>
+          </div>
+        )}
+
+        {hasLiveDisputedRoom && (
+          <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
+            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <span>
+              Phòng học nhóm này vẫn đang diễn ra và đã gắn cờ tạm giữ. Chọn <strong>Bác bỏ / Không xử lý</strong> sẽ gỡ cờ tạm giữ để Mentor nhận Credit khi đóng phòng. Nếu muốn hoàn Credit cho học viên, vui lòng đợi phòng đóng xong rồi duyệt.
+            </span>
           </div>
         )}
 
