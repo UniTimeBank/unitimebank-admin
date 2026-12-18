@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Modal } from '@/shared/components/Modal';
 import { Select } from '@/shared/components/Select';
 import type {
@@ -7,7 +7,7 @@ import type {
 } from '@/features/reports/types';
 import { MODERATION_DECISION_OPTIONS } from '../constants';
 import { useResolveReportMutation } from '@/core/api/moderation/moderationApi';
-import { ShieldCheck, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, AlertCircle, CheckCircle2, Coins } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 interface ResolveReportModalProps {
@@ -26,10 +26,25 @@ export const ResolveReportModal: React.FC<ResolveReportModalProps> = ({
   const [targetRole, setTargetRole] = useState<'MENTOR' | 'LEARNER' | 'ALL'>('MENTOR');
   const [creditPenalty, setCreditPenalty] = useState<number>(0);
   const [adminNotes, setAdminNotes] = useState<string>('');
+  const [escrowAction, setEscrowAction] = useState<'RELEASE_TO_MENTOR' | 'REFUND_TO_LEARNER'>(
+    'REFUND_TO_LEARNER',
+  );
 
   const [resolveReport, { isLoading }] = useResolveReportMutation();
 
+  useEffect(() => {
+    if (isOpen && report) {
+      setDecision('WARNING');
+      setEscrowAction('REFUND_TO_LEARNER');
+      setAdminNotes('');
+    }
+  }, [isOpen, report?.id]);
+
   if (!report) return null;
+
+  const hasFrozenEscrow = Boolean(
+    report.bookingInfo?.escrowFrozen && report.bookingInfo.totalCreditEscrowed > 0,
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,6 +59,7 @@ export const ResolveReportModal: React.FC<ResolveReportModalProps> = ({
         creditPenalty: decision === 'DEDUCT_CREDIT' ? creditPenalty : 0,
         adminNotes: adminNotes.trim() || undefined,
         note: adminNotes.trim() || undefined,
+        escrowAction: hasFrozenEscrow ? escrowAction : undefined,
       }).unwrap();
 
       toast.success('Đã thực thi quyết định xử lý báo cáo vi phạm thành công!');
@@ -78,7 +94,15 @@ export const ResolveReportModal: React.FC<ResolveReportModalProps> = ({
             label="Hình Thức Xử Lý"
             options={MODERATION_DECISION_OPTIONS}
             value={decision}
-            onChange={(val) => setDecision(val as ModerationDecisionType)}
+            onChange={(val) => {
+              const next = val as ModerationDecisionType;
+              setDecision(next);
+              setEscrowAction(
+                next === 'DISMISS' || next === 'NO_ACTION'
+                  ? 'RELEASE_TO_MENTOR'
+                  : 'REFUND_TO_LEARNER',
+              );
+            }}
           />
         </div>
 
@@ -159,6 +183,49 @@ export const ResolveReportModal: React.FC<ResolveReportModalProps> = ({
               onChange={(e) => setCreditPenalty(Number(e.target.value))}
               className="w-32 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs font-semibold focus:outline-none focus:bg-white focus:border-teal-600"
             />
+          </div>
+        )}
+
+        {/* Frozen Escrow Decision (1:1 session dispute) */}
+        {hasFrozenEscrow && report.bookingInfo && (
+          <div className="space-y-2.5 p-3.5 rounded-2xl bg-amber-50/90 border border-amber-300/90">
+            <div className="flex items-start gap-2">
+              <Coins className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="text-xs text-amber-900 leading-relaxed">
+                <p className="font-bold">
+                  Khoản ký quỹ đang tạm giữ: {report.bookingInfo.totalCreditEscrowed} Credit
+                </p>
+                {report.bookingInfo.title && (
+                  <p className="text-[11px] text-amber-800 mt-0.5">
+                    Buổi học 1:1: {report.bookingInfo.title}
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setEscrowAction('RELEASE_TO_MENTOR')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
+                  escrowAction === 'RELEASE_TO_MENTOR'
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                    : 'bg-white text-slate-700 border-amber-200 hover:bg-amber-50'
+                }`}
+              >
+                Cộng Credit cho Mentor
+              </button>
+              <button
+                type="button"
+                onClick={() => setEscrowAction('REFUND_TO_LEARNER')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
+                  escrowAction === 'REFUND_TO_LEARNER'
+                    ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
+                    : 'bg-white text-slate-700 border-amber-200 hover:bg-amber-50'
+                }`}
+              >
+                Hoàn Credit cho Học viên
+              </button>
+            </div>
           </div>
         )}
 

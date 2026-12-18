@@ -34,6 +34,17 @@ export interface ViolationReport {
   reportedUserName?: string;
   bookingId?: string;
   roomId?: string;
+  targetType?: string;
+  targetId?: string;
+  bookingInfo?: {
+    id: string;
+    title?: string;
+    status: string;
+    totalCreditEscrowed: number;
+    mentorId: string;
+    learnerId: string;
+    escrowFrozen: boolean;
+  };
   category: ReportCategory;
   description: string;
   status: ReportStatus;
@@ -74,6 +85,7 @@ export interface ResolveReportDto {
   targetRole?: 'MENTOR' | 'LEARNER' | 'ALL';
   creditPenalty?: number;
   suspendDays?: number;
+  escrowAction?: 'RELEASE_TO_MENTOR' | 'REFUND_TO_LEARNER';
 }
 
 export interface TrustScoreHistoryItem {
